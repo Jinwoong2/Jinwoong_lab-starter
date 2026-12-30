@@ -2,13 +2,17 @@
 
 
 
-def check_public_leak_buggy(doc_text, internal_keywords):
-    lines = doc_text.splitlines()
-    leaked = []
+def check_public_leak_buggy(doc_text: str | None, internal_keywords: list[str]) -> list[str]:
+    if not doc_text:
+        return []
 
-    for line in lines:
-        for kw in internal_keywords:
-            for other in lines:
-                if kw in line and line == other and kw not in leaked:
-                    leaked.append(kw)
+    keywords = tuple(dict.fromkeys(internal_keywords))
+    leaked = []
+    leaked_set = set()
+
+    for line in doc_text.splitlines():
+        for keyword in keywords:
+            if keyword in line and keyword not in leaked_set:
+                leaked.append(keyword)
+                leaked_set.add(keyword)
     return leaked
