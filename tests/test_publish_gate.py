@@ -27,10 +27,10 @@ def test_parse_frontmatter_extracts_metadata_and_body() -> None:
     assert "OPS-REC-XXXX" in body
 
 
-def test_is_searchable_excludes_retired() -> None:
+def test_is_searchable_only_includes_published_documents() -> None:
     assert is_searchable({"status": "PUBLISHED"}) is True
-    assert is_searchable({"status": "RETIRED"}) is False
-    assert is_searchable({"status": "DRAFT"}) is False
+    for status in ("RETIRED", "DRAFT", "PENDING_APPROVAL", "UNKNOWN", ""):
+        assert is_searchable({"status": status}) is False
 
 
 def test_publish_gate_passes_valid_document() -> None:
@@ -51,6 +51,18 @@ impact_checked: true
     result = check_publish_gate(doc)
     assert result.passed is False
     assert any("BLOCK-1" in e for e in result.errors)
+
+
+def test_publish_gate_blocks_unterminated_frontmatter() -> None:
+    result = check_publish_gate("---\ndoc_id: HS-POL-999\nstatus: PUBLISHED\n")
+    assert result.passed is False
+    assert any("BLOCK-1" in error for error in result.errors)
+
+
+def test_publish_gate_blocks_unknown_status() -> None:
+    result = check_publish_gate(VALID_DOC.replace("status: PUBLISHED", "status: ARCHIVED"))
+    assert result.passed is False
+    assert any("유효하지 않은 상태값" in error for error in result.errors)
 
 
 def test_publish_gate_blocks_self_approval() -> None:
